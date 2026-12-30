@@ -1,55 +1,317 @@
 <!DOCTYPE html>
 <html lang="en">
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>T Travel Tracker</title>
+<title>T Travel Tracker 2.0</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#183047;font:15px system-ui}header{background:#12344c;color:white;padding:20px}main{max-width:800px;margin:auto;padding:12px}button{background:#087d87;color:white;border:0;border-radius:8px;padding:12px;margin:4px;cursor:pointer}section{background:white;border-radius:12px;padding:14px;margin:12px 0}input,select{width:100%;padding:10px;border:1px solid #bbcbd8;border-radius:8px;font:inherit}label{display:block;margin:10px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{background:#edf3f8;padding:12px;border-radius:9px}.tile b{display:block;font-size:19px;margin-top:5px}.bar{height:9px;border-radius:5px;margin:5px 0 10px}.record{border-bottom:1px solid #ddd;padding:10px 0}[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{background:#080808;color:#fff;margin:0;font:15px system-ui;color-scheme:dark}
+header{padding:20px;background:#171717;font-size:22px;font-weight:bold}
+main{max-width:800px;margin:auto;padding:16px 16px 100px}
+article,form,.card{background:#181818;border:1px solid #333;border-radius:15px;padding:15px;margin:12px 0}
+input,select,button{font:inherit;padding:12px;border-radius:9px;border:1px solid #444}
+input,select{width:100%;background:#101010;color:white;margin:6px 0 12px}
+button{background:#eee;color:#111;font-weight:bold;margin:4px;cursor:pointer}
+nav{position:fixed;bottom:0;background:#181818;display:flex;width:100%;padding:6px}
+nav button{flex:1;background:none;color:white;border:0;font-size:10px;padding:10px 0}
+.green{color:#40df99}.red{color:#ff5969}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+small,label{color:#bbb}
+svg{width:100%}
+[hidden]{display:none!important}
 </style>
-<header><h1>T Travel Tracker</h1>Travel | Expenses | Profit</header>
+<header>T Travel Tracker <small>V2.0</small></header>
 <main>
-<nav><button onclick="show('dash')">Dashboard</button><button onclick="entry('trip')">+ Trip</button><button onclick="entry('vehicle')">+ Vehicle Expense</button><button onclick="show('history')">History</button></nav>
-<section id="dash">
+<section id="home">
 <h2>Dashboard</h2>
-<label>Period<select id="period" onchange="render()"><option>Daily</option><option>Weekly</option><option selected>Monthly</option><option>Yearly</option><option>Custom</option></select></label>
-<label>Reference Date<input id="ref" type="date" onchange="render()"></label>
-<div id="custom" hidden><label>From<input id="from" type="date" onchange="render()"></label><label>To<input id="to" type="date" onchange="render()"></label></div>
-<p id="range"></p><div class="grid" id="metrics"></div>
-<h3>Monthly Performance</h3><div id="chart"></div>
+<select id="period" onchange="render()">
+<option>Daily</option><option>Weekly</option>
+<option selected>Monthly</option><option>Yearly</option>
+<option>Custom</option>
+</select>
+<input id="ref" type="date" onchange="render()">
+<div id="range" class="grid" hidden>
+<input id="start" type="date" onchange="render()">
+<input id="end" type="date" onchange="render()">
+</div>
+<div id="summary"></div>
+<div class="card"><h3>Profit Trend</h3><div id="chart"></div></div>
+<h3>Daily Performance</h3><div id="days"></div>
 </section>
-<section id="trip" hidden><h2>Trip Entry</h2><form id="tf"><div id="fields"></div><div class="tile" id="estimate"></div><button>Save Trip</button></form></section>
-<section id="vehicle" hidden><h2>Vehicle Expense</h2><form id="vf"><label>Date<input name="date" type="date" required></label><label>Category<select name="category"><option>Puncture & Tyres</option><option>Mechanic</option><option>Service & Maintenance</option><option>Spare Parts</option><option>Accessories</option><option>Insurance</option><option>Other</option></select></label><label>Description<input name="description"></label><label>Amount (₹)<input name="amount" type="number" min="0" step="0.01" required></label><button>Save Expense</button></form></section>
-<section id="history" hidden><h2>History</h2><div id="records"></div><h3>Backup & Restore</h3><button onclick="backup()">Export Backup</button><label>Restore Backup<input type="file" accept=".json" onchange="restore(this)"></label></section>
-<p>Data is stored on this browser. Export backups regularly.</p>
+<section id="trips" hidden>
+<h2>Trips</h2>
+<button onclick="newTrip()">+ New Trip</button>
+<form id="tf" hidden>
+<label>Date<input name="date" type="date" required></label>
+<label>From Area<input name="fromArea" required></label>
+<label>To Area<input name="destination" required></label>
+<label>Distance (km)<input name="distance" type="number" min="0" step="any" required></label>
+<label>Fuel Type<select name="fuelType" onchange="applyFuel()"><option>Petrol</option><option>Diesel</option></select></label>
+<div class="grid">
+<label>Price ₹/L<input name="price" type="number" min=".01" step="any" required></label>
+<label>Mileage km/L<input name="mileage" type="number" min=".01" step="any" required></label>
+</div>
+<h3>Customers Attended</h3>
+<div id="persons"></div>
+<datalist id="names"></datalist>
+<button type="button" onclick="addPerson()">+ Customer</button>
+<label>Total Customers<input name="customers" type="number" min="0" value="0"></label>
+<label>Income ₹<input name="income" type="number" min="0" step="any" required></label>
+<label>Toll ₹<input name="toll" type="number" min="0" step="any" value="0"></label>
+<label>Driver Salary ₹<input name="salary" type="number" min="0" step="any" value="0"></label>
+<label>Other Expenses ₹<input name="other" type="number" min="0" step="any" value="0"></label>
+<div id="estimate" class="card"></div>
+<button>Save Trip</button>
+<button type="button" onclick="$('tf').hidden=true">Cancel</button>
+</form>
+<input id="ts" placeholder="Search Area" oninput="tripList()">
+<div class="grid"><input id="ta" type="date" onchange="tripList()"><input id="tb" type="date" onchange="tripList()"></div>
+<button onclick="clearFilter('t');tripList()">Clear Filters</button>
+<div id="tripRecords"></div>
+</section>
+<section id="customers" hidden>
+<h2>Customers</h2>
+<input id="cs" placeholder="Search Customer Name" oninput="customerList()">
+<div class="grid">
+<label>From Date<input id="ca" type="date" onchange="customerList()"></label>
+<label>To Date<input id="cb" type="date" onchange="customerList()"></label>
+</div>
+<button onclick="clearFilter('c');customerList()">Clear Filters</button>
+<div id="customerRecords"></div>
+</section>
+<section id="vehicle" hidden>
+<h2>Vehicle Expenses</h2>
+<form id="vf">
+<label>Date<input name="date" type="date" required></label>
+<select name="category">
+<option>Puncture & Tyres</option><option>Mechanic</option>
+<option>Service & Maintenance</option><option>Spare Parts</option>
+<option>Accessories</option><option>Insurance</option><option>Other</option>
+</select>
+<input name="description" placeholder="Description">
+<input name="amount" type="number" min="0" step="any" placeholder="Amount ₹" required>
+<button>Save Expense</button>
+<button type="button" onclick="resetVehicle()">Cancel</button>
+</form>
+<div id="vehicleRecords"></div>
+</section>
+<section id="analytics" hidden>
+<h2>Monthly Analytics</h2>
+<input id="year" type="number" onchange="analytics()">
+<div id="months"></div>
+</section>
+<section id="settings" hidden>
+<h2>Settings</h2>
+<form id="sf">
+<label>Petrol Price ₹/L<input name="petrol" type="number" min=".01" step="any" required></label>
+<label>Diesel Price ₹/L<input name="diesel" type="number" min=".01" step="any" required></label>
+<label>Petrol Mileage km/L<input name="petrolMileage" type="number" min=".01" step="any" required></label>
+<label>Diesel Mileage km/L<input name="dieselMileage" type="number" min=".01" step="any" required></label>
+<label>Default Fuel<select name="fuelType"><option>Petrol</option><option>Diesel</option></select></label>
+<button>Save Settings</button>
+</form>
+<div class="card">
+<button onclick="backup()">Export Backup</button>
+<label>Restore JSON Backup<input type="file" accept=".json" onchange="restore(this)"></label>
+<small>Data stored locally on this browser.</small>
+</div>
+</section>
 </main>
+<nav>
+<button onclick="show('home')">⌂<br>Home</button>
+<button onclick="show('trips')">↗<br>Trips</button>
+<button onclick="show('customers')">♙<br>Customers</button>
+<button onclick="show('vehicle')">▣<br>Vehicle</button>
+<button onclick="show('analytics')">▥<br>Analytics</button>
+<button onclick="show('settings')">⚙<br>Settings</button>
+</nav>
 <script>
 const $=id=>document.getElementById(id);
-const dt=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-const today=()=>dt(new Date());
-const money=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2});
-const color=n=>n<0?'#dc2626':'#15803d';
-let data=[],editing=null;
-try{data=JSON.parse(localStorage.getItem('ttravel-v1')||'[]')}catch(e){}
-const fields=[['date','Trip Date','date'],['destination','Destination','text'],['distance','Distance (km)','number'],['customers','Customers Attended','number'],['customerName','Customer Name','text'],['phone','Customer Phone','tel'],['town','Customer Town','text'],['income','Trip Income (₹)','number'],['price','Petrol Price (₹/L)','number'],['mileage','Mileage (km/L)','number'],['toll','Toll Charges (₹)','number'],['salary','Driver Salary (₹)','number'],['other','Other Expenses (₹)','number']];
-$('fields').innerHTML=fields.map(([k,l,t])=>'<label>'+l+'<input name="'+k+'" type="'+t+'" '+(['customerName','phone','town'].includes(k)?'':'required')+' '+(t==='number'?'min="'+(k==='mileage'?0.01:0)+'" step="'+(k==='customers'?1:0.01)+'"':'')+'></label>').join('');
-const n=(r,k)=>Number(r[k])||0;
-const litres=r=>n(r,'mileage')>0?n(r,'distance')/n(r,'mileage'):0;
-const fuel=r=>litres(r)*n(r,'price');
-const cost=r=>fuel(r)+n(r,'toll')+n(r,'salary')+n(r,'other');
-const profit=r=>n(r,'income')-cost(r);
+const num=x=>Number(x)||0;
+const money=x=>'₹'+num(x).toLocaleString('en-IN',{maximumFractionDigits:2});
+const color=x=>x<0?'red':'green';
+const date=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const today=()=>date(new Date());
 const read=f=>Object.fromEntries(new FormData(f));
+const uid=()=>Date.now().toString()+Math.random();
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data=[],settings={},tid=null,vid=null;
+try{
+data=JSON.parse(localStorage.getItem('ttravel-v1')||'[]');
+settings=JSON.parse(localStorage.getItem('ttravel-settings')||'{}');
+}catch(e){alert('Storage read error')}
+function save(rows){
+try{localStorage.setItem('ttravel-v1',JSON.stringify(rows));data=rows;return true}
+catch(e){alert('Storage error');return false}
+}
+const litres=r=>num(r.mileage)>0?num(r.distance)/num(r.mileage):0;
+const fuel=r=>litres(r)*num(r.price);
+const cost=r=>fuel(r)+num(r.toll)+num(r.salary)+num(r.other);
+const profit=r=>num(r.income)-cost(r);
+const route=r=>(r.fromArea?r.fromArea+' → ':'')+(r.destination||'');
+const people=r=>Array.isArray(r.people)?r.people:r.customerName?[{name:r.customerName,phone:r.phone||'',area:r.town||''}]:[];
 const sum=(a,f)=>a.reduce((s,r)=>s+f(r),0);
-function save(x){try{localStorage.setItem('ttravel-v1',JSON.stringify(x));data=x;return true}catch(e){alert('Storage unavailable');return false}}
-function show(id){for(const k of ['dash','trip','vehicle','history'])$(k).hidden=k!==id;if(id==='dash')render();if(id==='history')historyRender()}
-function entry(type){editing=null;let f=$(type==='trip'?'tf':'vf');f.reset();f.elements.date.value=today();if(type==='trip'){for(const k of ['customers','income','toll','salary','other'])f.elements[k].value=0;estimate()}show(type)}
-function estimate(){let r=read($('tf'));$('estimate').innerHTML='Fuel: '+litres(r).toFixed(2)+' L<br>Fuel Cost: '+money(fuel(r))+'<br>Fuel Cost/km: '+money(n(r,'mileage')>0?n(r,'price')/n(r,'mileage'):0)+'<br>Total Expenses: '+money(cost(r))+'<br><b style="color:'+color(profit(r))+'">Trip Profit: '+money(profit(r))+'</b>'}
+const between=(r,a,b)=>(!a||r.date>=a)&&(!b||r.date<=b);
+function totals(rows){
+let t=rows.filter(r=>r.type==='trip');
+let v=rows.filter(r=>r.type==='vehicle');
+let income=sum(t,r=>num(r.income)),expense=sum(t,cost),vehicle=sum(v,r=>num(r.amount));
+return {t,income,expense,vehicle,net:income-expense-vehicle}
+}
+function show(p){
+document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==p);
+if(p==='home')render();
+if(p==='trips')tripList();
+if(p==='customers')customerList();
+if(p==='vehicle')vehicleList();
+if(p==='analytics')analytics();
+window.scrollTo(0,0)
+}
+function applyFuel(){
+let f=$('tf').elements,k=f.fuelType.value.toLowerCase();
+f.price.value=settings[k]||'';
+f.mileage.value=settings[k+'Mileage']||settings.mileage||'';
+estimate()
+}
+function newTrip(){
+tid=null;$('tf').reset();
+$('tf').elements.date.value=today();
+$('tf').elements.fuelType.value=settings.fuelType||'Petrol';
+$('persons').replaceChildren();
+$('names').innerHTML=[...new Set(data.flatMap(people).map(p=>p.name))].map(n=>'<option value="'+esc(n)+'">').join('');
+applyFuel();$('tf').hidden=false;show('trips')
+}
+function addPerson(p={}){
+let d=document.createElement('article');
+d.className='person';
+d.innerHTML='<input class="pn" list="names" placeholder="Name" value="'+esc(p.name)+'"><input class="pp" placeholder="Phone" value="'+esc(p.phone)+'"><input class="pa" placeholder="Area" value="'+esc(p.area)+'"><button type="button">Remove</button>';
+d.querySelector('button').onclick=()=>{d.remove();countPeople()};
+d.querySelector('.pn').onchange=e=>{
+let old=data.flatMap(people).find(x=>x.name.toLowerCase()===e.target.value.toLowerCase());
+if(old){d.querySelector('.pp').value=old.phone||'';d.querySelector('.pa').value=old.area||''}
+countPeople()
+};
+$('persons').append(d);countPeople()
+}
+function countPeople(){
+$('tf').elements.customers.value=document.querySelectorAll('.person').length
+}
+function estimate(){
+let r=read($('tf'));
+$('estimate').innerHTML='Fuel: '+litres(r).toFixed(2)+' L<br>Fuel Cost: '+money(fuel(r))+'<br>Cost/km: '+money(num(r.mileage)?num(r.price)/num(r.mileage):0)+'<br>Total Expenses: '+money(cost(r))+'<h3 class="'+color(profit(r))+'">Profit: '+money(profit(r))+'</h3>'
+}
 $('tf').oninput=estimate;
-for(const [id,type] of [['tf','trip'],['vf','vehicle']])$(id).onsubmit=e=>{e.preventDefault();let r={...read(e.target),type,id:editing||String(Date.now())+Math.random()};if(save([...data.filter(x=>x.id!==r.id),r])){editing=null;$('ref').value=r.date;show('dash')}};
-function totals(rows){let t=rows.filter(r=>r.type==='trip'),v=rows.filter(r=>r.type==='vehicle'),s=k=>sum(t,r=>n(r,k)),income=s('income'),tc=sum(t,cost),vc=sum(v,r=>n(r,'amount'));return {t,s,income,tc,vc,net:income-tc-vc}}
-function render(){let p=$('period').value,d=new Date(($('ref').value||today())+'T12:00:00'),a=new Date(d),b=new Date(d);$('custom').hidden=p!=='Custom';if(p==='Weekly'){a.setDate(d.getDate()-(d.getDay()+6)%7);b=new Date(a);b.setDate(a.getDate()+6)}if(p==='Monthly'){a=new Date(d.getFullYear(),d.getMonth(),1);b=new Date(d.getFullYear(),d.getMonth()+1,0)}if(p==='Yearly'){a=new Date(d.getFullYear(),0,1);b=new Date(d.getFullYear(),11,31)}let start=p==='Custom'?$('from').value:dt(a),end=p==='Custom'?$('to').value:dt(b);$('range').textContent=start+' — '+end;let {t,s,income,tc,vc,net}=totals(data.filter(r=>r.date>=start&&r.date<=end));let m=[['Total Trips',t.length],['Total Distance',s('distance').toFixed(2)+' km'],['Customers Attended',s('customers')],['Total Income',money(income)],['Fuel Cost',money(sum(t,fuel))],['Toll Charges',money(s('toll'))],['Driver Salary',money(s('salary'))],['Other Trip Expenses',money(s('other'))],['Total Trip Expenses',money(tc)],['Vehicle Expenses',money(vc)],['Total Expenses',money(tc+vc)],['Trip Profit',money(income-tc),color(income-tc)],['Overall Net Profit/Loss',money(net),color(net)]];$('metrics').innerHTML=m.map(([k,v,c])=>'<div class="tile">'+k+'<b style="color:'+(c||'inherit')+'">'+v+'</b></div>').join('');let year=d.getFullYear(),months=Array.from({length:12},(_,i)=>({name:new Date(year,i,1).toLocaleString('en',{month:'short'}),...totals(data.filter(r=>r.date.startsWith(year+'-'+String(i+1).padStart(2,'0'))))})),max=Math.max(1,...months.map(m=>Math.max(m.income,m.tc+m.vc,Math.abs(m.net))));$('chart').innerHTML=months.map(m=>'<b>'+m.name+' '+year+'</b>'+[['Income',m.income,'#087d87'],['Expenses',m.tc+m.vc,'#d97706'],['Profit/Loss',m.net,color(m.net)]].map(([k,v,c])=>'<br>'+k+': '+money(v)+'<div class="bar" style="background:'+c+';width:'+100*Math.abs(v)/max+'%"></div>').join('')).join('')}
-function historyRender(){let el=$('records');el.replaceChildren();for(const r of [...data].sort((a,b)=>b.date.localeCompare(a.date))){let div=document.createElement('div');div.className='record';let line=document.createElement('div');line.textContent=r.date+' | '+(r.type==='trip'?r.destination+' | '+r.distance+' km | Profit '+money(profit(r)):r.category+' | '+r.description+' | '+money(n(r,'amount')));div.append(line);for(const action of ['Edit','Delete']){let b=document.createElement('button');b.textContent=action;b.onclick=()=>{if(action==='Delete'){if(confirm('Delete this entry?')&&save(data.filter(x=>x.id!==r.id)))historyRender()}else{editing=r.id;let f=$(r.type==='trip'?'tf':'vf');f.reset();for(const k in r)if(f.elements.namedItem(k))f.elements[k].value=r[k];if(r.type==='trip')estimate();show(r.type)}};div.append(b)}el.append(div)}if(!data.length)el.textContent='No entries yet.'}
-function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='T-Travel-Backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-async function restore(input){try{let x=JSON.parse(await input.files[0].text());if(!Array.isArray(x)||!x.every(r=>r&&typeof r.id==='string'&&typeof r.date==='string'&&['trip','vehicle'].includes(r.type)))throw Error();if(confirm('Replace current entries with backup?')&&save(x)){historyRender();alert('Backup restored')}}catch(e){alert('Invalid backup file')}input.value=''}
-$('ref').value=today();$('from').value=today();$('to').value=today();render();
+$('tf').onsubmit=e=>{
+e.preventDefault();
+let r={...read(e.target),type:'trip',id:tid||uid(),people:[...document.querySelectorAll('.person')].map(d=>({name:d.querySelector('.pn').value.trim(),phone:d.querySelector('.pp').value.trim(),area:d.querySelector('.pa').value.trim()})).filter(p=>p.name)};
+r.customers=Math.max(num(r.customers),r.people.length);
+if(save([...data.filter(x=>x.id!==r.id),r])){
+$('tf').hidden=true;$('ref').value=r.date;show('home')
+}
+};
+function resetVehicle(){vid=null;$('vf').reset();$('vf').elements.date.value=today()}
+$('vf').onsubmit=e=>{
+e.preventDefault();
+let r={...read(e.target),type:'vehicle',id:vid||uid()};
+if(save([...data.filter(x=>x.id!==r.id),r])){resetVehicle();vehicleList()}
+};
+$('sf').onsubmit=e=>{
+e.preventDefault();
+try{let s=read(e.target);localStorage.setItem('ttravel-settings',JSON.stringify(s));settings=s;alert('Settings saved')}
+catch(e){alert('Storage error')}
+};
+function clearFilter(p){for(let k of ['s','a','b'])$(p+k).value=''}
+function edit(r){
+if(r.type==='trip'){
+newTrip();tid=r.id;
+for(let k in r)if($('tf').elements.namedItem(k))$('tf').elements[k].value=r[k];
+people(r).forEach(addPerson);
+$('tf').elements.customers.value=r.customers||0;estimate()
+}else{
+show('vehicle');vid=r.id;
+for(let k in r)if($('vf').elements.namedItem(k))$('vf').elements[k].value=r[k]
+}
+}
+function records(el,rows){
+el.replaceChildren();
+for(let r of [...rows].sort((a,b)=>b.date.localeCompare(a.date))){
+let d=document.createElement('article');
+d.innerHTML='<small>'+esc(r.date)+'</small><h3>'+esc(r.type==='trip'?route(r):r.category)+'</h3>'+(r.type==='trip'?num(r.distance)+' km · '+num(r.customers)+' customers<br>Income: '+money(r.income)+'<br>Expenses: '+money(cost(r))+'<h3 class="'+color(profit(r))+'">'+money(profit(r))+'</h3>':esc(r.description)+'<h3>'+money(r.amount)+'</h3>');
+let b=document.createElement('button');b.textContent='Edit';b.onclick=()=>edit(r);d.append(b);
+let c=document.createElement('button');c.textContent='Delete';c.onclick=()=>{if(confirm('Delete entry?')&&save(data.filter(x=>x.id!==r.id))){tripList();vehicleList();render()}};d.append(c);el.append(d)
+}
+if(!rows.length)el.textContent='No records found.'
+}
+function tripList(){
+records($('tripRecords'),data.filter(r=>r.type==='trip'&&between(r,$('ta').value,$('tb').value)&&route(r).toLowerCase().includes($('ts').value.toLowerCase())))
+}
+function vehicleList(){records($('vehicleRecords'),data.filter(r=>r.type==='vehicle'))}
+function customerList(){
+let m=new Map();
+for(let r of data.filter(r=>r.type==='trip'&&between(r,$('ca').value,$('cb').value))){
+for(let p of people(r)){
+if(!p.name.toLowerCase().includes($('cs').value.toLowerCase()))continue;
+let k=p.name.toLowerCase()+'|'+p.phone;
+if(!m.has(k))m.set(k,{...p,visits:[]});
+let v=m.get(k).visits;if(!v.some(x=>x.id===r.id))v.push(r)
+}}
+$('customerRecords').innerHTML='<p>'+m.size+' customers</p>';
+for(let p of m.values()){
+p.visits.sort((a,b)=>b.date.localeCompare(a.date));
+$('customerRecords').innerHTML+='<article><h3>'+esc(p.name)+'</h3>'+esc(p.phone)+' · '+esc(p.area)+'<p>Total Visits: '+p.visits.length+'</p><p>Last Visit: '+esc(p.visits[0].date)+'</p><details><summary>Trip History</summary>'+p.visits.map(r=>'<p>'+esc(r.date)+' · '+esc(route(r))+'</p>').join('')+'</details></article>'
+}
+}
+function render(){
+let p=$('period').value,d=new Date(($('ref').value||today())+'T12:00:00'),a=new Date(d),b=new Date(d);
+$('range').hidden=p!=='Custom';
+if(p==='Weekly'){a.setDate(d.getDate()-(d.getDay()+6)%7);b=new Date(a);b.setDate(a.getDate()+6)}
+if(p==='Monthly'){a=new Date(d.getFullYear(),d.getMonth(),1);b=new Date(d.getFullYear(),d.getMonth()+1,0)}
+if(p==='Yearly'){a=new Date(d.getFullYear(),0,1);b=new Date(d.getFullYear(),11,31)}
+let rows=data.filter(r=>between(r,p==='Custom'?$('start').value:date(a),p==='Custom'?$('end').value:date(b)));
+let q=totals(rows);
+$('summary').innerHTML='<div class="card">NET PROFIT / LOSS<h1 class="'+color(q.net)+'">'+money(q.net)+'</h1></div><div class="grid">'+[
+['Trips',q.t.length],['Distance',sum(q.t,r=>num(r.distance))+' km'],['Customers',sum(q.t,r=>num(r.customers))],['Income',money(q.income)],['Fuel Cost',money(sum(q.t,fuel))],['Toll',money(sum(q.t,r=>num(r.toll)))],['Driver Salary',money(sum(q.t,r=>num(r.salary)))],['Trip Expenses',money(q.expense)],['Vehicle Expenses',money(q.vehicle)],['Trip Profit',money(q.income-q.expense)]
+].map(([k,v])=>'<div class="card"><small>'+k+'</small><h3>'+v+'</h3></div>').join('')+'</div>';
+let days=[...new Set(rows.map(r=>r.date))].sort().map(d=>({date:d,...totals(rows.filter(r=>r.date===d))}));
+$('days').replaceChildren();
+for(let z of [...days].reverse()){
+let el=document.createElement('article');
+el.innerHTML='<b>'+esc(z.date)+'</b><p>'+z.t.length+' trips · Income '+money(z.income)+'</p><h3 class="'+color(z.net)+'">'+money(z.net)+'</h3>';
+let btn=document.createElement('button');btn.textContent='View Trips';btn.onclick=()=>{clearFilter('t');$('ta').value=z.date;$('tb').value=z.date;show('trips')};el.append(btn);$('days').append(el)
+}
+let lo=Math.min(0,...days.map(z=>z.net)),hi=Math.max(0,...days.map(z=>z.net)),x=i=>15+i*290/Math.max(1,days.length-1),y=v=>130-(v-lo)*110/(hi-lo||1);
+let s='<svg viewBox="0 0 320 150"><path d="M15 '+y(0)+' H305" stroke="#555"/>';
+days.forEach((z,i)=>{
+if(i)s+='<path d="M'+x(i-1)+' '+y(days[i-1].net)+' L'+x(i)+' '+y(z.net)+'" stroke="'+(z.net>=days[i-1].net?'#40df99':'#ff5969')+'" stroke-width="3"/>';
+s+='<circle cx="'+x(i)+'" cy="'+y(z.net)+'" r="3" fill="white"/>'
+});
+$('chart').innerHTML=days.length?s+'</svg>':'No data yet'
+}
+function analytics(){
+let y=$('year').value;
+$('months').innerHTML=Array.from({length:12},(_,i)=>{
+let q=totals(data.filter(r=>r.date.startsWith(y+'-'+String(i+1).padStart(2,'0'))));
+return '<article><h3>'+new Date(Number(y),i,1).toLocaleString('en',{month:'long'})+'</h3>Income: '+money(q.income)+'<br>Expenses: '+money(q.expense+q.vehicle)+'<h3 class="'+color(q.net)+'">Profit: '+money(q.net)+'</h3></article>'
+}).join('')
+}
+function backup(){
+let a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([JSON.stringify({data,settings})],{type:'application/json'}));
+a.download='T-Travel-Backup.json';a.click()
+}
+async function restore(input){
+try{
+let x=JSON.parse(await input.files[0].text()),r=Array.isArray(x)?x:x.data;
+if(!Array.isArray(r)||!r.every(z=>z&&typeof z.date==='string'&&['trip','vehicle'].includes(z.type)))throw Error();
+if(confirm('Replace current records?')&&save(r)){
+if(x.settings)localStorage.setItem('ttravel-settings',JSON.stringify(x.settings));
+location.reload()
+}
+}catch(e){alert('Invalid backup')}
+}
+for(let k in settings)if($('sf').elements.namedItem(k))$('sf').elements[k].value=settings[k];
+for(let k of ['ref','start','end'])$(k).value=today();
+$('year').value=new Date().getFullYear();
+resetVehicle();show('home');
 </script>
 </html>
